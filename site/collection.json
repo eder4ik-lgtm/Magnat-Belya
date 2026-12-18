@@ -93,6 +93,78 @@
       "repeatMm": 120
     },
     {
+      "id": "butter",
+      "label": "Сливочное масло",
+      "hex": "#F5D681"
+    },
+    {
+      "id": "lagoon",
+      "label": "Лагуна",
+      "hex": "#85C6CE"
+    },
+    {
+      "id": "sky",
+      "label": "Небо",
+      "hex": "#A6CFE9"
+    },
+    {
+      "id": "denim",
+      "label": "Деним",
+      "hex": "#7998B9"
+    },
+    {
+      "id": "rose",
+      "label": "Пудра",
+      "hex": "#EDBCB8"
+    },
+    {
+      "id": "wine",
+      "label": "Вишня",
+      "hex": "#802C42"
+    },
+    {
+      "id": "moss",
+      "label": "Мох",
+      "hex": "#385949"
+    },
+    {
+      "id": "lilac",
+      "label": "Сирень",
+      "hex": "#BDACD3"
+    },
+    {
+      "id": "gingham",
+      "label": "Вишнёвая клетка",
+      "colors": [
+        "wine",
+        "milk"
+      ]
+    },
+    {
+      "id": "candy",
+      "label": "Карамельная полоска",
+      "colors": [
+        "rose",
+        "clay"
+      ]
+    },
+    {
+      "id": "daisy",
+      "label": "Ромашки",
+      "colors": [
+        "butter",
+        "milk"
+      ]
+    },
+    {
+      "id": "wave",
+      "label": "Волна",
+      "colors": [
+        "lagoon",
+        "ink"
+      ]
+    },
+    {
       "id": "portrait",
       "label": "Сон 228",
       "only": "duvet"
@@ -125,13 +197,29 @@
       "sizes": {
         "220x240": 8900
       }
+    },
+    "roll": {
+      "name": "Подушка-валик",
+      "optional": true,
+      "sizes": {
+        "25x100": 3400
+      }
+    },
+    "round": {
+      "name": "Круглая подушка",
+      "optional": true,
+      "sizes": {
+        "45": 2900
+      }
     }
   },
   "defaultSizes": {
     "sheet": "160x200",
     "duvet": "200x220",
     "pair": "50x70",
-    "quilt": "220x240"
+    "quilt": "220x240",
+    "roll": "25x100",
+    "round": "45"
   },
   "sets": [
     {
@@ -140,7 +228,9 @@
       "duvet": "collage",
       "pair": "pinstripe",
       "model": "loose",
-      "quilt": null
+      "quilt": null,
+      "roll": null,
+      "round": null
     },
     {
       "name": "Ривьера",
@@ -148,7 +238,9 @@
       "duvet": "stripe",
       "pair": "ice",
       "model": "straight",
-      "quilt": null
+      "quilt": null,
+      "roll": null,
+      "round": null
     },
     {
       "name": "Течение",
@@ -156,7 +248,9 @@
       "duvet": "current",
       "pair": "milk",
       "model": "loose",
-      "quilt": null
+      "quilt": null,
+      "roll": null,
+      "round": null
     },
     {
       "name": "Фрагменты",
@@ -164,7 +258,69 @@
       "duvet": "fragments",
       "pair": "clay",
       "model": "straight",
-      "quilt": null
+      "quilt": null,
+      "roll": null,
+      "round": null
+    },
+    {
+      "name": "Лазурь",
+      "sheet": "denim",
+      "duvet": "sky",
+      "pair": "ice",
+      "quilt": null,
+      "roll": null,
+      "round": null,
+      "model": "relaxed"
+    },
+    {
+      "name": "Вишнёвый сад",
+      "sheet": "rose",
+      "duvet": "gingham",
+      "pair": "milk",
+      "quilt": null,
+      "roll": "wine",
+      "round": null,
+      "model": "relaxed"
+    },
+    {
+      "name": "Полдень",
+      "sheet": "milk",
+      "duvet": "butter",
+      "pair": "daisy",
+      "quilt": null,
+      "roll": null,
+      "round": "moss",
+      "model": "relaxed"
+    },
+    {
+      "name": "Прибой",
+      "sheet": "lagoon",
+      "duvet": "wave",
+      "pair": "ink",
+      "quilt": "ice",
+      "roll": "milk",
+      "round": null,
+      "model": "relaxed"
+    },
+    {
+      "name": "Сирень",
+      "sheet": "lilac",
+      "duvet": "milk",
+      "pair": "lilac",
+      "quilt": null,
+      "roll": "lilac",
+      "round": "butter",
+      "model": "relaxed"
+    },
+    {
+      "name": "Карамель",
+      "sheet": "clay",
+      "duvet": "candy",
+      "pair": "rose",
+      "quilt": null,
+      "roll": null,
+      "round": "wine",
+      "model": "relaxed"
     }
   ]
 }

@@ -17,7 +17,7 @@ const manifest={}
 for(const i of sets.keys())for(const sheet of Object.keys(parts.sheet.sizes))for(const duvet of Object.keys(parts.duvet.sizes))for(const quilt of [null,'milk']){
  const t=fresh(i);Object.assign(t.sizes,{sheet,duvet});t.quilt=quilt
  assert.equal(code(decode(code(t))),code(t))
- assert.equal(layers(t).length,quilt?10:8)
+ assert.equal(layers(t).length,2*(keys.filter(k=>t[k]).length+1))
  for(const {id,only} of designs){
  for(const k of keys)t[k]=only&&only!==k?"milk":id
  const stack=layers(t)
@@ -25,7 +25,7 @@ for(const i of sets.keys())for(const sheet of Object.keys(parts.sheet.sizes))for
  if(!k||only&&only!==k)return
  const geometry=sheet.slice(0,3),model=k==='duvet'?t.model:'base'
  const key=[geometry,model,piece,sku(t,k)].join('/')
- const item={geometry,model,piece,size:t.sizes[k],designId:id,z:10*(z+1),sku:sku(t,k),mask:'alpha',version:2,srcset:{},shadow:{}}
+ const item={geometry,model,piece,size:t.sizes[k],designId:id,z:10*(z+1),sku:sku(t,k),mask:'alpha',version:3,srcset:{},shadow:{}}
  for(const w of [800,1200,2000]){
  item.srcset[w]='linen/'+src+'-'+w+'.webp'
  item.shadow[w]='linen/'+stack[z-1].src+'-'+w+'.webp'
@@ -37,4 +37,5 @@ for(const i of sets.keys())for(const sheet of Object.keys(parts.sheet.sizes))for
  }
 }
 writeFileSync('site/manifest.json',JSON.stringify(manifest))
-console.log('PASS prices, history, links, 32 combinations, layers:',Object.keys(manifest).length)
+console.log('PASS prices, history, links, 80 combinations, layers:',Object.keys(manifest).length)
+

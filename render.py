@@ -7,13 +7,22 @@ root=base/'site'
 data=json.loads((root/'collection.json').read_text('utf8'))
 out=root/'linen';out.mkdir(exist_ok=True)
 masters=base/'maps';masters.mkdir(exist_ok=True)
-rgb={d['id']:list(bytes.fromhex(d['hex'][1:])) for d in data['designs'][:6]}
+rgb={d['id']:list(bytes.fromhex(d['hex'][1:])) for d in data['designs'] if 'hex' in d}
 sin=np.sin
 def printmap(id,x,y,w,h):
  u=x/w;v=y/h
  if id in rgb:return np.array(rgb[id],dtype='f')
  a,b='ink','milk'
- if id=='pinstripe':mask=(x%12<2.4)
+ if id=='gingham':
+  mix=((x%110<55).astype('f')+(y%110<55).astype('f'))[...,None]*.44
+  return np.array(rgb['wine'],'f')*mix+np.array(rgb['milk'],'f')*(1-mix)
+ elif id=='candy':a='clay';b='rose';mask=(x%102<25)|(x%102>93)
+ elif id=='daisy':
+  dx=(x+(y//150)*75)%150-75;dy=y%150-75
+  r=np.hypot(dx,dy)
+  return np.where((r<9)[...,None],np.array(rgb['clay'],'f'),np.where((r<23+7*sin(7*np.arctan2(dy,dx)))[...,None],np.array(rgb['milk'],'f'),np.array(rgb['butter'],'f')))
+ elif id=='wave':a='ink';b='lagoon';mask=(y+45*sin(x/100))%150<34
+ elif id=='pinstripe':mask=(x%12<2.4)
  elif id=='check':mask=(x%45<3)|(y%45<3)
  elif id=='stripe':a='ice';mask=x%120<60
  else:
@@ -60,9 +69,12 @@ def render(key,w,h,cx,cy,kind,seed):
   Y+=.022*(x-w/2)+-4*sin(x/w*np.pi)*np.sign(h/2-y)
  top=0
  if duvet:top=(115*sin(x/w*3.5)+62-100*x/w if 'loose' in key else 23+16*sin(x/240))
+ if 'relaxed' in key:top=35+240*(x/w)**2-52*sin(x/215)+21*sin(x/65)
  edge=np.minimum.reduce([X,w-X,Y-top,h-Y])
  rad=43 if pillow else 66
  edge=np.minimum(edge,rad-np.hypot(np.maximum(rad-np.minimum(X,w-X),0),np.maximum(rad-np.minimum(Y-top,h-Y),0)))
+ if kind=='round':edge=w/2-np.hypot(X-w/2,Y-h/2)
+ if kind=='roll':edge=h/2-np.hypot(np.maximum(abs(X-w/2)-(w-h)/2,0),Y-h/2)
  alpha=save((edge+1)*190)
  dist=np.maximum(edge,0)
  def bell(a):return np.exp(-a*a)
@@ -91,12 +103,19 @@ def render(key,w,h,cx,cy,kind,seed):
    dx=x-rng.uniform(0,w);dy=y-rng.uniform(0,h)
    u=dx*np.cos(a)+dy*sin(a);v=dy*np.cos(a)-dx*sin(a)+.00055*u*u+field
    z+=rng.uniform(12,32)*(bell(v/44)-.52*bell((v-50)/18))*bell(u/325)
+ if kind=='round':
+  r=np.hypot(x-w/2,y-h/2)
+  z+=87*bell(r/163)-43*bell(r/23)+6*sin(23*np.arctan2(y-h/2,x-w/2))*bell((r-207)/41)
+ if kind=='roll':z+=58*bell((Y-h/2)/97)-9*bell((abs(X-w/2)-w/2+104)/5)
  if kind=='quilt':z+=noise(shape,155)*10
  seam=9 if pillow else 13
  z-=2*bell((dist-seam)/2.5)
  if kind=='quilt':z-=2.7*(bell(((X+Y)%150-75)/4)+bell(((X-Y)%150-75)/4))
  if duvet:
   fold=Y-(top+175+(1-X/w)*305 if 'loose' in key else top+199)-field*.65
+  if 'relaxed' in key:
+   fold=Y-top-245-105*sin(X/w*3.14)-field
+   z+=36*sin(X/67+Y/182)*bell((Y-top-135)/155)+19*sin(X/26+Y/58)*bell((Y-top-148)/170)
   z+=40*bell((fold+33)/46)-12*bell((fold-5)/16)
 
  # Broad softbox. Remove stochastic fine relief from lighting, keep it in UV.
@@ -134,6 +153,7 @@ def render(key,w,h,cx,cy,kind,seed):
  export(shadow,key+'-shadow')
  for d in data['designs']:
   id=d['id']
+  if '--extend' in sys.argv and (out/(key+'-'+id+'-2000.webp')).exists():continue
   if id=='portrait':
    if not duvet:continue
    # Print a full, square portrait below the turned-back edge. Extend the neutral selvedges.
@@ -155,9 +175,11 @@ def render(key,w,h,cx,cy,kind,seed):
 if __name__=='__main__':
  for W in (1600,1800):
   prefix=str(W//10)+'-'
+  render(prefix+'round',450,450,630,1450,'round',14)
+  render(prefix+'roll',1000,250,1000,751,'roll',15)
   render(prefix+'sheet',W,2000,1000,1200,'sheet',1)
   for side in (-1,1):render(prefix+('left' if side==-1 else 'right'),700,500,1000+side*(W/4-16),516,'pair',3+side)
-  for model in ['loose','straight']:
+  for model in ['relaxed','loose','straight']:
    for size in [200,220]:
     render(prefix+model+str(size),W+(70 if size==200 else 108),1440,1000,1500,'duvet',size+1)
   render(prefix+'quilt',W+104,714,1000,1882,'quilt',7)

@@ -1,8 +1,8 @@
-import {parts,sets,keys,designs,design,fresh,price,sku,lines,total,code,decode,layers,conflict,step} from './model.mjs'
+import {normalize,blank,missing,parts,sets,keys,designs,design,fresh,price,sku,lines,total,code,decode,layers,conflict,step} from './model.mjs'
 const $=s=>document.querySelector(s),main=$('main'),modal=$('dialog')
 const read=(key,d)=>JSON.parse(localStorage[key]||'null')??d,save=(key,d)=>localStorage[key]=JSON.stringify(d)
-let cart=read('cart',[]),fav=read('fav',[]),timer
-const rub=n=>n.toLocaleString('ru-RU')+' ₽',size=x=>x.replace('x',' × '),esc=x=>x.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+let cart=read('cart',[]).map(i=>({...i,s:normalize(i.s)})),fav=read('fav',[]),timer
+const rub=n=>n.toLocaleString('ru-RU')+' ₽',size=x=>x==='45'?'Ø 45':x.replace('x',' × '),esc=x=>x.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 const q=new URLSearchParams(location.search),path=location.pathname,edit=cart.find(i=>i.id===q.get('edit'))
 function note(msg){clearTimeout(timer);$('aside').textContent=msg;timer=setTimeout(()=>$('aside').textContent='',3500)}
 function popup(html){$('dialog section').innerHTML=html;modal.showModal()}
@@ -23,17 +23,23 @@ function log(type,value){sessionStorage.events=JSON.stringify([...JSON.parse(ses
 const src=(id,w=800)=>'/linen/'+id+'-'+w+'.webp'
 const bed=(s,one='')=>`<div class="bed ${one}">${layers(s).filter(l=>!one||l.k===one).map(l=>`<img loading="lazy" alt="" src="${src(l.src)}">`).join('')}</div>`
 const pick=(s,k)=>`<select aria-label="Размер — ${parts[k].name}" data-part="${k}">${Object.keys(parts[k].sizes).map(x=>`<option value="${x}" ${s.sizes[k]===x?'selected':''}>${size(x)} см</option>`).join('')}</select>`
-const chips=(id,k,mini=false)=>`<div class="chips ${mini?'mini':''}">${designs.filter(d=>!d.only||d.only===k).map(d=>`<button data-color="${d.id}" title="${d.label}" aria-label="${d.label}" aria-pressed="${d.id===id}"><img src="/linen/${d.id}.webp" alt="">${d.only&&!mini?`<span>${d.label}</span>`:""}</button>`).join('')}</div>`
+function palette(id,k,mini){
+ const all=designs.filter(d=>!d.only||d.only===k)
+ return mini?[design(id),...all.filter((d,i)=>d.id!==id&&[0,4,8,15,19,21].includes(i))].slice(0,5):[...all.filter(d=>d.hex),...all.filter(d=>!d.hex)]
+}
+const chips=(id,k,mini=false)=>`<div class="chips ${mini?'mini':''}">${palette(id,k,mini).map(d=>`<button data-color="${d.id}" title="${d.label}" aria-label="${d.label}" aria-pressed="${d.id===id}"><img src="/linen/${d.id}.webp" alt="">${d.only&&!mini?`<span>${d.label}</span>`:""}</button>`).join('')}</div>`
 document.addEventListener('keydown',e=>{
  const b=e.target.closest('[data-color]')
  if(!b||!e.key.startsWith('Arrow'))return
  e.preventDefault()
- const a=[...b.parentNode.children],delta={Left:-1,Right:1,Down:6,Up:-6}[e.key.slice(5)]
+ const cols=b.closest('.studio')?7:b.closest('.mini')?1:6
+ const a=[...b.parentNode.children],delta={Left:-1,Right:1,Down:cols,Up:-cols}[e.key.slice(5)]
  const next=a[(a.indexOf(b)+delta+a.length)%a.length];next.focus();next.click()
 })
 let adding=false
 function add(s){
  if(adding)return
+ if(!s.only&&missing(s))return note('Выберите все основные предметы')
  if(conflict(s))return note('Проверьте выбор')
  adding=true
  if(edit)edit.s=s
@@ -42,13 +48,25 @@ function add(s){
 }
 function builder(){
  let s,active='duvet',lift=false,revision=0,visible=[],first=true
- try{s=edit?.s||(q.has('v')?decode(q.get('v')):read('draft',fresh()))}catch(e){return empty('Ссылка устарела','/builder','Вернуться к черновику')}
- if(s.only)active=s.only
+ try{s=edit?.s||(q.has('v')?decode(q.get('v')):read('draft',fresh(4)))}catch(e){return empty('Ссылка устарела','/builder','Вернуться к черновику')}
+ s=normalize(s)
+ if(q.has('new')&&!edit)s=blank()
+ if(missing(s))active=missing(s)
+ if(keys.includes(q.get('part')))active=q.get('part')
+ if(edit)active='review'
+ const extras=keys.slice(3)
+ const tabs=['sheet','duvet','pair','extras','review']
+ const names=['Простыня','Одеяло','Наволочки','Декор','Итог']
+ const formats={relaxed:'Свободно',loose:'По диагонали',straight:'Прямой'}
+ const tabFor=k=>extras.includes(k)?'extras':k
+ const extraNames=['Покрывало','Валик','Круглая']
+ 
+ 
  const bad=conflict(s)
  if(bad)active=bad
  log(edit?'edit':'builder',q.get('from')||'direct')
  let h={now:s,back:[],next:[]}
- main.innerHTML=`<div class="builder"><div class="stage"><div id="preview" class="bed" role="img" aria-label="Ваш комплект, вид сверху"></div><div class="actions"><button id="undo" title="Отменить" aria-label="Отменить">↶</button><button id="redo" title="Повторить" aria-label="Повторить">↷</button><button id="share" title="Скопировать ссылку" aria-label="Скопировать ссылку">${icon('<path d="M5 10H3V22H21V10H19 M12 16V2 M6 8 12 2 18 8"/>')}</button><button id="zoom" aria-label="Увеличить">⤢</button></div></div><div class="panel"><span id="announce" aria-live="polite"></span><div id="tabs"></div><div id="rows"></div><div id="pay"></div></div></div>`
+ main.innerHTML=`<div class="builder studio"><div class="stage"><div id="preview" class="bed" role="img" aria-label="Ваш комплект, вид сверху"></div><div class="actions"><button id="undo" title="Отменить" aria-label="Отменить">↶</button><button id="redo" title="Повторить" aria-label="Повторить">↷</button><button id="share" title="Скопировать ссылку" aria-label="Скопировать ссылку">${icon('<path d="M5 10H3V22H21V10H19 M12 16V2 M6 8 12 2 18 8"/>')}</button><button id="zoom" aria-label="Увеличить">⤢</button></div></div><div class="panel"><div class="studioTitle"><h1>Соберите свой комплект</h1><div><button id="restart">С нуля</button><button id="ideas">Готовые сочетания</button></div></div><span id="announce" aria-live="polite"></span><div id="tabs"></div><div id="rows"></div><div id="pay"></div></div></div>`
  const canvas=document.createElement('canvas');canvas.width=canvas.height=1
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  function hit(e){
@@ -62,17 +80,17 @@ function builder(){
  $('#preview').onclick=e=>{let k=hit(e);if(k)open(k)}
  $('#preview').onpointermove=e=>{
  const k=hit(e);$('#preview').style.cursor=k?'pointer':'auto'
- document.querySelectorAll('.row').forEach(r=>r.classList.toggle('hover',r.dataset.key===k))
+ document.querySelectorAll('#tabs button').forEach(r=>r.classList.toggle('hover',r.dataset.key===tabFor(k)))
  }
  $('#preview').onpointerleave=()=>$('.hover')?.classList.remove('hover')
  function open(k){
- active=k;panel()
- const rows=$('#rows'),section=$('.expanded')
- rows.scrollTop+=section.getBoundingClientRect().top-rows.getBoundingClientRect().top
- if(rows.scrollHeight-rows.clientHeight<4)rows.scrollTop=0
- if(k!=='duvet'&&lift)apply(h,'',false)
+ if(!visible.length)return
+ active=k==='extras'?'quilt':k
+ if(active!=='duvet'&&lift){apply(h,'',false);return}
+ panel()
+ $('#rows').scrollTop=0
  }
- const cache=new Map()
+  const cache=new Map()
  async function load(l,w){
  const url=src(l.src,w)
  let img=cache.get(url)
@@ -97,58 +115,93 @@ function builder(){
  try{
  const w=innerWidth<700?800:innerWidth>1900?2000:1200
  $('#preview').setAttribute('aria-busy','true')
- if($('#pay button'))$('#pay button').disabled=true
- const images=await Promise.all(layers(state,up).map(l=>load(l,w)))
+ if($('#pay .buy'))$('#pay .buy').disabled=true
+ const images=await Promise.all(layers({...state,sheet:state.sheet||'milk'},up).map(l=>load(l,w)))
  if(token!==revision)return
  $("#preview").removeAttribute("aria-busy")
  visible=images
  $('#preview').replaceChildren(...images.map(l=>{l.img.alt='';return l.img}))
  h=next;s=state;lift=up&&!!s.quilt
  if(!edit)save('draft',s)
+ const loc=new URL(location.href)
+ loc.searchParams.delete('new')
+ if(!edit){loc.searchParams.delete('part');loc.searchParams.set('v',code(s));history.replaceState(null,'',loc)}
+ 
  panel()
- if(focus)$('#announce').textContent=parts[active].name+' · '+(design(s[active])?.label||'не выбрано')+' · '+rub(total(s))
+ if(focus&&parts[active])$('#announce').textContent=parts[active].name+' · '+(design(s[active])?.label||'не выбрано')+' · '+rub(total(s))
  if(focus)$(focus)?.focus({preventScroll:true})
+ if($('#rows').scrollHeight>$('#rows').clientHeight&&focus?.startsWith('[data-color'))$(focus)?.scrollIntoView({block:'nearest'})
  if(focus==='#lift')$('#lift')?.scrollIntoView({block:'nearest'})
  if(focus?.startsWith('[data-color'))$('#announce').textContent+=' · '+sku(s,active)
  }catch(err){
  if(token!==revision)return
  $('#preview').removeAttribute('aria-busy')
- if($('#pay button'))$('#pay button').disabled=false
+ if($('#pay .buy'))$('#pay .buy').disabled=false
  popup('<p>Не удалось загрузить ткань.</p><button class="buy">Повторить</button>')
  $('dialog .buy').onclick=()=>{modal.close();apply(next,focus,up)}
  }
  }
  function change(fields,f){apply(step(h,'set',{...s,...fields}),f)}
  function panel(){
+ const tab=tabFor(active), idx=tabs.indexOf(tab)
  const scroll=$('#rows').scrollTop
- const layout=`<select id="fold" aria-label="Отворот"><option value="loose" ${s.model==='loose'?'selected':''}>По диагонали</option><option value="straight" ${s.model==='straight'?'selected':''}>Прямой</option></select>`
+ const absent=missing(s)
+ const blocked=$('#preview').hasAttribute('aria-busy')
  $('#undo').disabled=!h.back.length;$('#redo').disabled=!h.next.length
- $('#tabs').innerHTML=keys.map((k,i)=>`<button data-key="${k}" class="${k===active?'active':''}">${['Простыня','Одеяло','Наволочки','Покрывало'][i]}</button>`).join('')
- $('#rows').innerHTML='<h1>Ваш комплект</h1>'+keys.map(k=>{
- const expanded=active===k
- return `<section class="${expanded?'expanded':''}"><button data-key="${k}" class="row" aria-expanded="${expanded}">${s[k]&&!expanded?`<img class="sample" src="/linen/${s[k]}.webp" alt="">`:''}<span>${s[k]?parts[k].name:'Добавить покрывало'}${s[k]&&!expanded?`<small>${design(s[k]).label} · ${size(s.sizes[k])} см</small>`:''}</span>${rub(price(s,k))}<b>${expanded?'−':'+'}</b></button>
- ${expanded?`<div class="options"><div class="choices"><label>Размер${pick(s,k)}</label>${k==="duvet"?`<label>Отворот${layout}</label>`:""}</div><p>Перкаль · ${design(s[k])?.label||'Выберите цвет'}</p>${k==='duvet'&&s.quilt?`<button id="lift" aria-pressed="${lift}">${lift?'Опустить':'Приподнять'} покрывало</button>`:''}${chips(s[k],k)}
- ${k==='quilt'&&s.quilt?'<button id="remove">Убрать покрывало</button>':''}
- </div>`:''}</section>`
+ $('#tabs').innerHTML=tabs.map((k,i)=>{
+ const done=i<3?s[k]:i===3&&extras.some(x=>s[x])
+ return `<button data-key="${k}" aria-pressed="${tab===k}">${i===4?'':`<span>${done?'✓':i+1}</span>`}${names[i]}</button>`
  }).join('')
+ const review=lines(s).map(k=>`<div class="summaryLine"><img src="/linen/${s[k]}.webp" alt=""><div>${parts[k].name}<small>${design(s[k]).label} · ${size(s.sizes[k])} см</small><button class="editLine" data-key="${k}">Изменить</button></div><b>${rub(price(s,k))}</b></div>`).join('')
+ if(active==='review'){
+ $('#rows').innerHTML=`<h2>Состав комплекта (${lines(s).length})</h2>${review||'<p>Выберите простыню, пододеяльник и наволочки.</p>'}${!extras.some(k=>s[k])?'<button class="under" data-key="extras">Добавить декор</button>':''}`
+ }else{
+ const k=active
+ const extra=extras.includes(k)
+ const sub=extra?`<div class="extras">${extras.map((key,i)=>`<button data-key="${key}" aria-pressed="${key===active}">${s[key]?'✓ ':''}${extraNames[i]}</button>`).join('')}</div>`:''
+ const fold=k==='duvet'?`<label>Укладка<select id="fold">${Object.entries(formats).map(([v,n])=>`<option value="${v}" ${s.model===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''
+ const palette=chips(s[k],k)
+ $('#rows').innerHTML=`${sub}<div class="studioLine"><h2>${parts[k].name}</h2><b>${!s[k]?'+ ':''}${rub(price(s,k))}</b></div>
+ <div class="options">
+ <div class="fabric">${extra?'Цвет':'Перкаль'} · <strong>${design(s[k])?.label||'Выберите цвет'}</strong>${k==='duvet'&&s.quilt?`<button id="lift">${lift?'Опустить':'Приподнять'} покрывало</button>`:''}</div>
+ ${palette}
+ <div class="sizes"><div class="sizing"><span>Размер · ${size(s.sizes[k])} см</span><button id="guide">Таблица размеров</button></div>
+ <div class="sizeButtons">${Object.keys(parts[k].sizes).map(x=>`<button data-size="${x}" aria-pressed="${x===s.sizes[k]}">${size(x)}</button>`).join('')}</div>${fold}</div>
+ ${extra?`<button id="remove" class="under">${s[k]?'Убрать из комплекта':'Пропустить декор'}</button>`:''}</div>`
+ }
  $('#rows').scrollTop=scroll
- $('#pay').innerHTML=`<div>Итого <span>${rub(total(s))}</span></div><button class="buy">${edit?'Сохранить изменения':'В корзину'}</button>`
- $('#pay button').disabled=$('#preview').hasAttribute('aria-busy')
- $('#pay button').onclick=e=>{e.target.disabled=true;add(s)}
+ const action=tab==='review'?(absent?'Выбрать · '+parts[absent].name:edit?'Сохранить изменения':'В корзину'):['Далее · Пододеяльник','Далее · Наволочки','Далее · Декор','Проверить комплект'][idx]
+ $('#pay').innerHTML=`<div><button data-key="review">Итого (${lines(s).length})</button> <span>${rub(total(s))}</span></div><button class="buy" ${blocked||idx<3&&!s[active]?'disabled':''}>${idx<3&&!s[active]?'Выберите цвет':action}</button>`
+ $('#pay [data-key]').onclick=()=>open('review')
+ $('#pay .buy').onclick=e=>{
+ if(idx===4&&!absent){e.target.disabled=true;return add(s)}
+ open(idx===4?absent:tabs[idx+1])
+ $('#tabs [aria-pressed=true]').focus({preventScroll:true})
+ }
  $('#rows').onclick=$('#tabs').onclick=e=>{
  const b=e.target.closest('button');if(!b)return
- if(b.dataset.key){open(b.dataset.key);$(b.closest('#tabs')?'#tabs .active':'.expanded .row').focus({preventScroll:true})}
+ if(b.dataset.key){
+ const target=b.dataset.key, subTab=b.closest('.extras')
+ open(target)
+ $(subTab?'.extras [aria-pressed=true]':'#tabs [aria-pressed=true]')?.focus({preventScroll:true})
+ }
  if(b.dataset.color){
  if(first){log('firstColor',active);first=false}
  change({[active]:b.dataset.color},'[data-color="'+b.dataset.color+'"]')
  }
- if(b.id==='remove')change({quilt:null})
+ if(b.dataset.size)change({sizes:{...s.sizes,[active]:b.dataset.size}},'[data-size="'+b.dataset.size+'"]')
+ if(b.id==='remove'){if(s[active])change({[active]:null});else open('review')}
  if(b.id==='lift')apply(h,'#lift',!lift)
+ if(b.id==='guide')popup('<h2>Размеры, см</h2>'+keys.map(k=>`<div class="guide">${parts[k].name}<span>${Object.keys(parts[k].sizes).map(size).join(' / ')}</span></div>`).join('')+'<p>Простыню подбирайте по размеру матраса, пододеяльник и наволочки — по размеру одеяла и подушек.</p>')
  }
  if($('#fold'))$('#fold').onchange=e=>{const model=e.target.value;e.target.value=s.model;change({model},'#fold')}
- $('#rows select').onchange=e=>{const val=e.target.value;e.target.value=s.sizes[active];change({sizes:{...s.sizes,[active]:val}},'#rows select')}
  }
- $('#undo').onclick=()=>apply(step(h,'undo'))
+ $('#restart').onclick=()=>{$('#rows').scrollTop=0;active='sheet';apply(step(h,'set',blank()),'',false)}
+ $('#ideas').onclick=()=>{
+ popup(`<h2>Готовые сочетания</h2><div class="ideas">${sets.map((a,i)=>`<button data-set="${i}">${bed(fresh(i))}${a.name}<small>${rub(total(fresh(i)))}</small></button>`).join('')}</div>`)
+ $('.ideas').onclick=e=>{const b=e.target.closest('button');if(!b)return;modal.close();$('#rows').scrollTop=0;active='duvet';apply(step(h,'set',fresh(+b.dataset.set)),'',false)}
+ }
+  $('#undo').onclick=()=>apply(step(h,'undo'))
  $('#redo').onclick=()=>apply(step(h,'redo'))
  $('#zoom').onclick=()=>{if(visible.length){
  popup('<div class="bed zoomed">'+visible.map(l=>`<img src="${src(l.src,2000)}" alt="">`).join('')+'</div>')
@@ -185,10 +238,10 @@ function toggle(id){
 function catalog(){
  const favorites=path==='/favorites'
  if(favorites&&!fav.length)return empty('В избранном пока пусто')
- const types=['duvet','sheet','pair','quilt']
+ const types=['duvet','sheet','pair','quilt','round','roll']
  const select=(name,title,values)=>`<select name="${name}" aria-label="${title}"><option value="">${title}</option>${values.map(([id,label])=>`<option value="${id}" ${q.get(name)===id?'selected':''}>${label}</option>`).join('')}</select>`
  main.innerHTML=`<div class="page"><h1>${favorites?'Избранное':'Каталог'}</h1>
- <div class="cats">${types.map((k,i)=>`<a href="?type=${k}">${bed({...fresh(),[k]:['collage','olive','stripe','clay'][i]},k)}${parts[k].name}</a>`).join('')}</div>
+ <div class="cats">${types.map((k,i)=>`<a href="?type=${k}">${bed({...fresh(),[k]:['collage','olive','stripe','clay','butter','wine'][i]},k)}${parts[k].name}</a>`).join('')}</div>
  <form class="tools"><input name="search" placeholder="Поиск" aria-label="Поиск" value="${esc(q.get('search')||'')}">
  ${select('type','Предмет',types.map(k=>[k,parts[k].name]))}
  ${select('size','Размер',[...new Set(types.flatMap(k=>Object.keys(parts[k].sizes)))].map(s=>[s,size(s)]))}
@@ -203,7 +256,7 @@ function catalog(){
  return `<article><a href="/product/${k}?color=${id}&size=${s.sizes[k]}">${bed(s,k)}${parts[k].name}<small>${design(id).label} · Перкаль</small>${rub(price(s,k))}</a>${wish(k,id)}${favorites?'':chips(id,k,true)}</article>`
  }
  function draw(){
- const rows=designs.flatMap((d,i)=>d.only?[[d.only,d.id]]:types.map((k,j)=>[k,designs[(i+6+j*5)%12].id])).filter(([k,id])=>{
+ const rows=designs.flatMap((d,i)=>d.only?[[d.only,d.id]]:types.map((k,j)=>[k,designs[(i+6+j*5)%(designs.length-1)].id])).filter(([k,id])=>{
  const match=n=>!q.get(n)||q.get(n)===({type:k,color:id})[n]
  return match('type')&&match('color')&&(!q.get('size')||Object.hasOwn(parts[k].sizes,q.get('size')))&&(!favorites||fav.includes(k+'-'+id))&&(parts[k].name+' '+design(id).label+' Перкаль').toLowerCase().includes((q.get('search')||'').toLowerCase().trim())
  })
@@ -230,7 +283,7 @@ function catalog(){
 }
 if(['/catalog','/favorites'].includes(path))catalog()
 function product(slug){
- const set=/^set[0-3]$/.test(slug),k=set?'duvet':slug
+ const set=/^set[0-9]$/.test(slug),k=set?'duvet':slug
  if(!keys.includes(k))return empty('Товар не найден')
  let s=edit?.s||(set?fresh(Number(slug[3])):fresh())
  if(!edit&&!set){
@@ -244,7 +297,7 @@ function product(slug){
  <h2>${rub(total(s))}</h2><p>Перкаль · ${design(s[k]).label}</p>${chips(s[k],k)}
  ${lines(s).map(key=>`<label>${parts[key].name} · ${design(s[key]).label}${pick(s,key)}</label>`).join('')}
  <button id="purchase" class="buy">${edit?'Сохранить изменения':'В корзину'}</button>
- <a class="under" href="/builder?from=product&v=${code(s)}">Изменить в конструкторе →</a>
+ <a class="under" href="/builder?from=product&part=${k}&v=${code(s)}">Изменить в конструкторе →</a>
  <p>Хлопковый перкаль. Размеры указаны в сантиметрах.</p><details><summary>Уход</summary>Следуйте маркировке изделия. Стирайте с тканями близких цветов.</details></div></div>`
  $('.extra .bed').classList.add('macro')
  main.onchange=e=>{s.sizes[e.target.dataset.part]=e.target.value;show()}
