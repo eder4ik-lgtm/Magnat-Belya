@@ -1,0 +1,170 @@
+{
+  "brand": "DEMO",
+  "currency": "RUB",
+  "demo": true,
+  "pricesIn": "whole_rubles",
+  "material": "Перкаль",
+  "designs": [
+    {
+      "id": "milk",
+      "label": "Молоко",
+      "hex": "#F2EFE6"
+    },
+    {
+      "id": "ice",
+      "label": "Лёд",
+      "hex": "#C7D4E1"
+    },
+    {
+      "id": "flax",
+      "label": "Лён",
+      "hex": "#B7A591"
+    },
+    {
+      "id": "olive",
+      "label": "Олива",
+      "hex": "#8C9070"
+    },
+    {
+      "id": "ink",
+      "label": "Чернила",
+      "hex": "#283751"
+    },
+    {
+      "id": "clay",
+      "label": "Глина",
+      "hex": "#A45737"
+    },
+    {
+      "id": "collage",
+      "label": "Коллаж",
+      "colors": [
+        "milk",
+        "ink",
+        "clay"
+      ],
+      "repeatMm": null
+    },
+    {
+      "id": "pinstripe",
+      "label": "Тонкая полоска",
+      "colors": [
+        "milk",
+        "ink"
+      ],
+      "repeatMm": 12
+    },
+    {
+      "id": "check",
+      "label": "Клетка",
+      "colors": [
+        "milk",
+        "ink"
+      ],
+      "repeatMm": 45
+    },
+    {
+      "id": "current",
+      "label": "Течение",
+      "colors": [
+        "milk",
+        "olive",
+        "ice"
+      ],
+      "repeatMm": null
+    },
+    {
+      "id": "fragments",
+      "label": "Фрагменты",
+      "colors": [
+        "milk",
+        "clay",
+        "flax"
+      ],
+      "repeatMm": null
+    },
+    {
+      "id": "stripe",
+      "label": "Широкая полоска",
+      "colors": [
+        "milk",
+        "ice"
+      ],
+      "repeatMm": 120
+    },
+    {
+      "id": "portrait",
+      "label": "Сон 228",
+      "only": "duvet"
+    }
+  ],
+  "parts": {
+    "sheet": {
+      "name": "Простыня",
+      "sizes": {
+        "160x200": 3900,
+        "180x200": 4300
+      }
+    },
+    "duvet": {
+      "name": "Пододеяльник",
+      "sizes": {
+        "200x220": 6900,
+        "220x240": 7500
+      }
+    },
+    "pair": {
+      "name": "Наволочки, 2 шт.",
+      "sizes": {
+        "50x70": 2100
+      }
+    },
+    "quilt": {
+      "name": "Покрывало",
+      "optional": true,
+      "sizes": {
+        "220x240": 8900
+      }
+    }
+  },
+  "defaultSizes": {
+    "sheet": "160x200",
+    "duvet": "200x220",
+    "pair": "50x70",
+    "quilt": "220x240"
+  },
+  "sets": [
+    {
+      "name": "Коллаж",
+      "sheet": "ice",
+      "duvet": "collage",
+      "pair": "pinstripe",
+      "model": "loose",
+      "quilt": null
+    },
+    {
+      "name": "Ривьера",
+      "sheet": "milk",
+      "duvet": "stripe",
+      "pair": "ice",
+      "model": "straight",
+      "quilt": null
+    },
+    {
+      "name": "Течение",
+      "sheet": "olive",
+      "duvet": "current",
+      "pair": "milk",
+      "model": "loose",
+      "quilt": null
+    },
+    {
+      "name": "Фрагменты",
+      "sheet": "flax",
+      "duvet": "fragments",
+      "pair": "clay",
+      "model": "straight",
+      "quilt": null
+    }
+  ]
+}
